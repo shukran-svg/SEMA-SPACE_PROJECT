@@ -29,7 +29,22 @@ SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = ['127.0.0.1','localhost','testserver']
+
+
+ALLOWED_HOSTS = [
+    '127.0.0.1',
+    'localhost',
+    'testserver',
+    'extending-pouring-risotto.ngrok-free.dev',
+
+]
+
+
+
+CSRF_TRUSTED_ORIGINS = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+]
 
 
 # Application definition
@@ -47,6 +62,7 @@ INSTALLED_APPS = [
     'counselling',
     'resources',
     'administration',
+    'fund'
 ]
 
 MIDDLEWARE = [
@@ -139,3 +155,20 @@ MAILERS = {
     },
 }
 AUTH_USER_MODEL = 'accounts.User'
+
+# =====================================
+# SAFARICOM DARAJA CONFIGURATION
+# =====================================
+
+DARAJA_BASE_URL = "https://sandbox.safaricom.co.ke"
+
+DARAJA_CONSUMER_KEY = os.environ.get("DARAJA_CONSUMER_KEY", "")
+DARAJA_CONSUMER_SECRET = os.environ.get("DARAJA_CONSUMER_SECRET", "")
+
+DARAJA_BUSINESS_SHORTCODE = os.environ.get(
+    "DARAJA_BUSINESS_SHORTCODE", "174379"
+)
+
+DARAJA_PASSKEY = os.environ.get("DARAJA_PASSKEY", "")
+
+DARAJA_CALLBACK_URL = os.environ.get("DARAJA_CALLBACK_URL", "")

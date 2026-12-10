@@ -1,6 +1,3 @@
-from django.shortcuts import render
-
-# Create your views here.
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
 from django.views.decorators.http import require_GET
@@ -17,6 +14,7 @@ def resource_list(request):
             "id": resource.id,
             "title": resource.title,
             "category": resource.category,
+            "resource_type": resource.resource_type,
             "description": resource.description,
             "content": resource.content,
             "external_link": resource.external_link,
@@ -40,6 +38,7 @@ def resource_detail(request, resource_id):
         "id": resource.id,
         "title": resource.title,
         "category": resource.category,
+        "resource_type": resource.resource_type,
         "description": resource.description,
         "content": resource.content,
         "external_link": resource.external_link,
