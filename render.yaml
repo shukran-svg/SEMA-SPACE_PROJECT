@@ -11,7 +11,9 @@ services:
         value: semaspace.settings
       - key: PYTHONPATH
         value: "."
-      - key: DJANGO_SECRET_KEY
+      - key: ALLOWED_HOSTS
+    value: "127.0.0.1,localhost,semaspace-backend.onrender.com,sema-space-project.onrender.com"
+  - key: DJANGO_SECRET_KEY
         generateValue: true
       - key: DATABASE_URL
         fromDatabase:

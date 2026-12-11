@@ -35,13 +35,14 @@ DEBUG = os.environ.get("DEBUG", "False").strip().lower() in ("true", "1", "yes")
 
 ALLOWED_HOSTS = os.environ.get(
     "ALLOWED_HOSTS",
-    "127.0.0.1,localhost,semaspace-backend.onrender.com",
+    "127.0.0.1,localhost,semaspace-backend.onrender.com,sema-space-project.onrender.com",
 ).split(",")
 
 CSRF_TRUSTED_ORIGINS = [
     "https://sema-space-project.vercel.app",
     "https://react-frontend-eosin-one.vercel.app",
     "https://semaspace-backend.onrender.com",
+    "https://sema-space-project.onrender.com",
 ]
 
 
