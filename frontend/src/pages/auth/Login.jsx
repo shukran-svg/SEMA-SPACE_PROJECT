@@ -1,6 +1,7 @@
-import {useState} from 'react';
-import {useNavigate, Link} from 'react-router-dom';
-import {useAuth} from '../../context/AuthContext';
+
+import { useState } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
 
 export default function Login() {
     const [username, setUsername] = useState('');
@@ -9,7 +10,7 @@ export default function Login() {
     const [error, setError] = useState('');
     const [showPassword, setShowPassword] = useState(false);
 
-    const {login, logout} = useAuth();
+    const { login, logout } = useAuth();
     const navigate = useNavigate();
 
     const submit = async (e) => {
@@ -21,6 +22,7 @@ export default function Login() {
 
             if (u.role !== selectedRole) {
                 await logout();
+
                 setError(
                     `This account is not registered as a ${selectedRole.toLowerCase()}. Please select the correct role.`
                 );
@@ -46,10 +48,9 @@ export default function Login() {
     return (
         <div className="login-page">
 
-            {/* MAIN CARD HOLDING IMAGE AND FORM */}
             <div className="login-card">
 
-                {/* LEFT WELLNESS IMAGE */}
+                {/* LEFT: WELLNESS IMAGE */}
                 <div className="login-visual">
 
                     <img
@@ -60,38 +61,45 @@ export default function Login() {
 
                     <div className="login-image-overlay">
 
+                        {/* TOP BRANDING */}
                         <div className="login-brand">
                             <h1>SemaSpace</h1>
                             <p>Your wellbeing. Our priority.</p>
                         </div>
 
-                        <div className="login-message">
-                            <h2>Your wellbeing matters.</h2>
-                            <p>
-                                Take a breath. Give yourself grace.
+                        {/* BOTTOM CONTENT */}
+                        <div className="login-bottom-content">
 
-                            </p>
-                        </div>
+                            <div className="login-message">
+                                <h2>Your wellbeing matters.</h2>
+                                <p>
+                                    Take a breath. Give yourself grace.
+                                </p>
+                            </div>
 
-                        <div className="login-features">
-                            <span>♡ Track your mood</span>
-                            <span>✦ Practice mindfulness</span>
-                            <span>☏ Find support</span>
+                            <div className="login-features">
+                                <span>♡ Track your mood</span>
+                                <span>✦ Practice mindfulness</span>
+                                <span>☏ Find support</span>
+                            </div>
+
                         </div>
 
                     </div>
                 </div>
 
-                {/* RIGHT LOGIN FORM */}
+                {/* RIGHT: LOGIN FORM */}
                 <div className="login-form-section">
 
                     <div className="login-form-container">
 
+                        {/* MOBILE BRANDING */}
                         <div className="login-mobile-brand">
                             <h2>SemaSpace</h2>
                             <p>Your wellbeing. Our priority.</p>
                         </div>
 
+                        {/* LOGIN HEADING */}
                         <div className="login-heading">
 
                             <span className="login-eyebrow">
@@ -106,11 +114,14 @@ export default function Login() {
 
                         </div>
 
+                        {/* ERROR MESSAGE */}
                         {error && (
                             <div className="login-error">
                                 {error}
                             </div>
                         )}
+
+                        {/* LOGIN FORM */}
                         <form onSubmit={submit}>
 
                             <label className="form-label">
@@ -182,14 +193,20 @@ export default function Login() {
 
                         </form>
 
+                        {/* REGISTER LINK */}
                         <div className="login-register">
                             Don't have an account?
-                            <Link to="/register"> Create account</Link>
+                            <Link to="/register">
+                                {' '}Create account
+                            </Link>
                         </div>
 
+                        {/* FOOTER */}
                         <div className="login-footer">
                             <span>© 2026 SemaSpace</span>
-                            <p>Your wellbeing. Your journey. Your space.</p>
+                            <p>
+                                Your wellbeing. Your journey. Your space.
+                            </p>
                         </div>
 
                     </div>

@@ -57,7 +57,7 @@ export default function Register() {
                         </div>
 
                         <div className="login-message">
-                            <h2>A space just for you.</h2>
+
 
                         </div>
 
