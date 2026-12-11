@@ -68,7 +68,10 @@ CORS_ALLOWED_ORIGINS = [
 ]
 CORS_ALLOW_CREDENTIALS = True
 
-PRODUCTION = os.environ.get("DJANGO_ENV", "development").strip().lower() == "production"
+DJANGO_ENV = os.environ.get("DJANGO_ENV", "development").strip().lower()
+DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
+PRODUCTION = DJANGO_ENV == "production" or bool(DATABASE_URL)
+
 CSRF_COOKIE_NAME = 'csrftoken'
 CSRF_COOKIE_HTTPONLY = False
 CSRF_COOKIE_SAMESITE = 'None' if PRODUCTION else 'Lax'
@@ -130,12 +133,9 @@ WSGI_APPLICATION = 'semaspace.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
-DJANGO_ENV = os.environ.get("DJANGO_ENV", "development").strip().lower()
-
-if DJANGO_ENV == "production":
-    DATABASE_URL = os.environ.get("DATABASE_URL")
+if PRODUCTION:
     if not DATABASE_URL:
-        raise ImproperlyConfigured("DATABASE_URL is required when DJANGO_ENV=production")
+        raise ImproperlyConfigured("DATABASE_URL is required in production")
 
     DATABASES = {
         'default': dj_database_url.config(
