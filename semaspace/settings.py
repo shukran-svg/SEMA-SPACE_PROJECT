@@ -33,7 +33,7 @@ SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "django-insecure-dev-fallback-k
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = ['127.0.0.1','localhost','testserver','sema-space-project-773sjwx9w-susan-397f.vercel.app','react-frontend-eosin-one.vercel.app','.vercel.app']
+ALLOWED_HOSTS = ['127.0.0.1','localhost','testserver','sema-space-project-773sjwx9w-susan-397f.vercel.app','sema-space-project.vercel.app','react-frontend-eosin-one.vercel.app','.vercel.app']
 
 CSRF_TRUSTED_ORIGINS = [
     "https://sema-space-project-773sjwx9w-susan-397f.vercel.app",
