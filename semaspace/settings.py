@@ -69,6 +69,8 @@ CORS_ALLOWED_ORIGINS = [
 CORS_ALLOW_CREDENTIALS = True
 
 PRODUCTION = os.environ.get("DJANGO_ENV", "development").strip().lower() == "production"
+CSRF_COOKIE_NAME = 'csrftoken'
+CSRF_COOKIE_HTTPONLY = False
 CSRF_COOKIE_SAMESITE = 'None' if PRODUCTION else 'Lax'
 CSRF_COOKIE_SECURE = PRODUCTION
 SESSION_COOKIE_SAMESITE = 'None' if PRODUCTION else 'Lax'
