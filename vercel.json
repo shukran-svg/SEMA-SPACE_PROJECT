@@ -1,7 +1,6 @@
 {
   "version": 2,
   "builds": [
-    { "src": "manage.py", "use": "@vercel/python" },
     { "src": "semaspace/wsgi.py", "use": "@vercel/python" }
   ],
   "routes": [
