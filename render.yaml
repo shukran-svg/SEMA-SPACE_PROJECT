@@ -5,11 +5,14 @@ services:
     plan: free
     buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput
     startCommand: gunicorn semaspace.wsgi:application
+    preDeployCommand: python manage.py migrate
     envVars:
       - key: DJANGO_SETTINGS_MODULE
         value: semaspace.settings
       - key: PYTHONPATH
         value: "."
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
       - key: DATABASE_URL
         fromDatabase:
           name: semaspace-db
@@ -20,4 +23,3 @@ databases:
     plan: free
     databaseName: semaspace
     user: semaspace
-    property: postgres
