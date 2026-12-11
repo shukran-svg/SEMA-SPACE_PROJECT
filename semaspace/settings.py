@@ -31,7 +31,7 @@ SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "django-insecure-dev-fallback-k
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = ['127.0.0.1','localhost','testserver']
+ALLOWED_HOSTS = ['127.0.0.1','localhost','testserver','sema-space-project-773sjwx9w-susan-397f.vercel.app','.vercel.app']
 
 
 # Application definition
