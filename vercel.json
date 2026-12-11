@@ -1,0 +1,13 @@
+{
+  "version": 2,
+  "builds": [
+    { "src": "semaspace/wsgi.py", "use": "@vercel/python" }
+  ],
+  "routes": [
+    { "src": "/static/(.*)", "dest": "/semaspace/wsgi.py" },
+    { "src": "/(.*)", "dest": "/semaspace/wsgi.py" }
+  ],
+  "env": {
+    "DJANGO_SETTINGS_MODULE": "semaspace.settings"
+  }
+}
