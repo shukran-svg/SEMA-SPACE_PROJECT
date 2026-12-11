@@ -8,18 +8,15 @@ const api = axios.create({
   headers: { 'Content-Type': 'application/json' }
 });
 
-function getCookie(name) {
-  const value = `; ${document.cookie}`;
-  const parts = value.split(`; ${name}=`);
-  if (parts.length === 2) return parts.pop().split(';').shift();
-  return null;
+function getCsrfToken() {
+  return localStorage.getItem('csrftoken');
 }
 
 api.interceptors.request.use((config) => {
   const method = (config.method || 'get').toLowerCase();
 
   if (['post', 'put', 'patch', 'delete'].includes(method)) {
-    const token = getCookie('csrftoken');
+    const token = getCsrfToken();
     if (token) config.headers['X-CSRFToken'] = token;
   }
 

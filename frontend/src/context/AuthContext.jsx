@@ -10,7 +10,8 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     (async () => {
       try {
-        await api.get('/accounts/csrf/');
+        const res = await api.get('/accounts/csrf/');
+        if (res.data?.csrfToken) localStorage.setItem('csrftoken', res.data.csrfToken);
       } catch (e) {}
       const stored = sessionStorage.getItem('semaspace_user');
       if (stored) {

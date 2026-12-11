@@ -12,9 +12,12 @@ ROLE_REDIRECTS = {
     'STUDENT': '/student/dashboard/',
     'COUNSELLOR': '/counsellor/dashboard/',
 }
+from django.middleware.csrf import get_token
+
 @ensure_csrf_cookie
 def get_csrf_token(request):
     return JsonResponse({
+        "csrfToken": get_token(request),
         "message": "CSRF cookie set successfully."
     })
 
