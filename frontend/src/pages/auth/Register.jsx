@@ -18,11 +18,16 @@ export default function Register() {
         setMsg('');
 
         try {
-            await register(username, p1, p2);
+            const user = await register(username, p1, p2);
 
-            setMsg('Account created successfully. Please log in.');
-
-            setTimeout(() => navigate('/login'), 1500);
+            setMsg('Account created successfully.');
+            navigate(
+                user.role === 'ADMIN'
+                    ? '/admin'
+                    : user.role === 'COUNSELLOR'
+                        ? '/counsellor'
+                        : '/student/dashboard'
+            );
 
         } catch (err) {
             setError(

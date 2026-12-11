@@ -28,6 +28,7 @@ def register(request):
         form = StudentRegistrationForm(request.POST)
         if form.is_valid():
             user = form.save()
+            login(request, user)
 
             return JsonResponse({
                 "message": "Account created successfully.",

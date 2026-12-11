@@ -18,6 +18,7 @@ https://docs.djangoproject.com/en/6.1/topics/settings/
 from pathlib import Path
 
 import dj_database_url
+from django.core.exceptions import ImproperlyConfigured
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -33,26 +34,45 @@ SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "django-insecure-dev-fallback-k
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.environ.get("DEBUG", "False").strip().lower() in ("true", "1", "yes")
 
-ALLOWED_HOSTS = os.environ.get(
-    "ALLOWED_HOSTS",
-    "127.0.0.1,localhost,semaspace-backend.onrender.com,sema-space-project.onrender.com",
-).split(",")
+ALLOWED_HOSTS = [
+    host.strip()
+    for host in os.environ.get(
+        "ALLOWED_HOSTS",
+        "127.0.0.1,localhost,semaspace-backend.onrender.com,sema-space-project.onrender.com",
+    ).split(",")
+    if host.strip()
+]
 
 CSRF_TRUSTED_ORIGINS = [
-    "https://sema-space-project.vercel.app",
-    "https://react-frontend-eosin-one.vercel.app",
-    "https://semaspace-backend.onrender.com",
-    "https://sema-space-project.onrender.com",
+    origin.strip()
+    for origin in os.environ.get(
+        "CSRF_TRUSTED_ORIGINS",
+        "http://127.0.0.1:5173,http://localhost:5173,"
+        "https://sema-space-project.vercel.app,"
+        "https://react-frontend-eosin-one.vercel.app,"
+        "https://semaspace-backend.onrender.com,"
+        "https://sema-space-project.onrender.com",
+    ).split(",")
+    if origin.strip()
 ]
 
 CORS_ALLOWED_ORIGINS = [
-    "https://sema-space-project.vercel.app",
-    "https://react-frontend-eosin-one.vercel.app",
+    origin.strip()
+    for origin in os.environ.get(
+        "CORS_ALLOWED_ORIGINS",
+        "http://127.0.0.1:5173,http://localhost:5173,"
+        "https://sema-space-project.vercel.app,"
+        "https://react-frontend-eosin-one.vercel.app",
+    ).split(",")
+    if origin.strip()
 ]
-CSRF_COOKIE_SAMESITE = 'None'
-CSRF_COOKIE_SECURE = True
-SESSION_COOKIE_SAMESITE = 'None'
-SESSION_COOKIE_SECURE = True
+CORS_ALLOW_CREDENTIALS = True
+
+PRODUCTION = os.environ.get("DJANGO_ENV", "development").strip().lower() == "production"
+CSRF_COOKIE_SAMESITE = 'None' if PRODUCTION else 'Lax'
+CSRF_COOKIE_SECURE = PRODUCTION
+SESSION_COOKIE_SAMESITE = 'None' if PRODUCTION else 'Lax'
+SESSION_COOKIE_SECURE = PRODUCTION
 
 
 # Application definition
@@ -108,12 +128,28 @@ WSGI_APPLICATION = 'semaspace.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
-DATABASES = {
-    'default': dj_database_url.config(
-        default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}",
-        conn_max_age=600
-    )
-}
+DJANGO_ENV = os.environ.get("DJANGO_ENV", "development").strip().lower()
+
+if DJANGO_ENV == "production":
+    DATABASE_URL = os.environ.get("DATABASE_URL")
+    if not DATABASE_URL:
+        raise ImproperlyConfigured("DATABASE_URL is required when DJANGO_ENV=production")
+
+    DATABASES = {
+        'default': dj_database_url.config(
+            default=DATABASE_URL,
+            conn_max_age=600,
+            conn_health_checks=True,
+            ssl_require=True,
+        )
+    }
+else:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'db.sqlite3',
+        }
+    }
 
 
 # Password validation
