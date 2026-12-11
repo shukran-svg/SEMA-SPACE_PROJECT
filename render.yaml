@@ -5,7 +5,7 @@ services:
     plan: free
     buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput
     startCommand: gunicorn semaspace.wsgi:application
-    preDeployCommand: python manage.py migrate
+    preDeployCommand: python manage.py migrate --noinput
     envVars:
       - key: DJANGO_SETTINGS_MODULE
         value: semaspace.settings

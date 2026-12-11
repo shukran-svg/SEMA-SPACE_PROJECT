@@ -32,7 +32,11 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "django-insecure-dev-fallback-key-change-in-production")
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = os.environ.get("DEBUG", "False").strip().lower() in ("true", "1", "yes")
+DJANGO_ENV = os.environ.get("DJANGO_ENV", "development").strip().lower()
+DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
+RENDER = os.environ.get("RENDER", "").strip().lower() in ("true", "1", "yes")
+PRODUCTION = DJANGO_ENV == "production" or RENDER or bool(DATABASE_URL)
+DEBUG = False if PRODUCTION else os.environ.get("DEBUG", "False").strip().lower() in ("true", "1", "yes")
 
 ALLOWED_HOSTS = [
     host.strip()
@@ -68,16 +72,13 @@ CORS_ALLOWED_ORIGINS = [
 ]
 CORS_ALLOW_CREDENTIALS = True
 
-DJANGO_ENV = os.environ.get("DJANGO_ENV", "development").strip().lower()
-DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
-PRODUCTION = DJANGO_ENV == "production" or bool(DATABASE_URL)
-
 CSRF_COOKIE_NAME = 'csrftoken'
 CSRF_COOKIE_HTTPONLY = False
 CSRF_COOKIE_SAMESITE = 'None' if PRODUCTION else 'Lax'
 CSRF_COOKIE_SECURE = PRODUCTION
 SESSION_COOKIE_SAMESITE = 'None' if PRODUCTION else 'Lax'
 SESSION_COOKIE_SECURE = PRODUCTION
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https') if PRODUCTION else None
 
 
 # Application definition
