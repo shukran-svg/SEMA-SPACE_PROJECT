@@ -12,4 +12,5 @@ urlpatterns = [
     path('resources/', include('resources.urls')),
     path('journal/', include('journal.urls')),
     path('counselling/', include('counselling.urls')),
+    path('fund/', include('fund.urls')),
 ]

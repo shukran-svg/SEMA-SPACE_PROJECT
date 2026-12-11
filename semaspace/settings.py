@@ -1,5 +1,7 @@
 
 import os
+from dotenv import load_dotenv
+load_dotenv()
 """
 
 Django settings for semaspace project.
@@ -24,7 +26,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 # SECURITY WARNING: keep the secret key used in production secret!
 
-SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]
+SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "django-insecure-dev-fallback-key-change-in-production")
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
@@ -47,6 +49,7 @@ INSTALLED_APPS = [
     'counselling',
     'resources',
     'administration',
+    'fund',
 ]
 
 MIDDLEWARE = [
@@ -139,3 +142,20 @@ MAILERS = {
     },
 }
 AUTH_USER_MODEL = 'accounts.User'
+
+# =====================================
+# SAFARICOM DARAJA CONFIGURATION
+# =====================================
+
+DARAJA_BASE_URL = "https://sandbox.safaricom.co.ke"
+
+DARAJA_CONSUMER_KEY = os.environ.get("DARAJA_CONSUMER_KEY", "")
+DARAJA_CONSUMER_SECRET = os.environ.get("DARAJA_CONSUMER_SECRET", "")
+
+DARAJA_BUSINESS_SHORTCODE = os.environ.get(
+    "DARAJA_BUSINESS_SHORTCODE", "174379"
+)
+
+DARAJA_PASSKEY = os.environ.get("DARAJA_PASSKEY", "")
+
+DARAJA_CALLBACK_URL = os.environ.get("DARAJA_CALLBACK_URL", "")
