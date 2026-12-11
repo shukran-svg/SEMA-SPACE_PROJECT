@@ -3,6 +3,7 @@ from django.shortcuts import redirect
 from django.urls import path, include
 
 from accounts.views import register
+from django.urls import path, include
 
 urlpatterns = [
     path('', lambda request: redirect('register')),
