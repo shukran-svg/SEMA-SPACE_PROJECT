@@ -1,5 +1,7 @@
 
 import os
+from dotenv import load_dotenv
+load_dotenv()
 """
 
 Django settings for semaspace project.
@@ -10,26 +12,33 @@ For more information on this file, see
 https://docs.djangoproject.com/en/6.1/topics/settings/
 
 For the full list of settings and their values, see
-https://docs.djangoproject.com/en/6.1/ref/settings/
+https://docs.djangoproject.com/en/6.1/topics/settings/
 """
 
 from pathlib import Path
+
+import dj_database_url
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
-# Quick-start development settings - unsuitable for production
+# Quick-start development settings - unsuitable for production.
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
 
-SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]
+SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "django-insecure-dev-fallback-key-change-in-production")
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = ['127.0.0.1','localhost','testserver']
+ALLOWED_HOSTS = ['127.0.0.1', 'localhost', 'testserver', '.vercel.app']
+
+CSRF_TRUSTED_ORIGINS = [
+    "https://sema-space-project.vercel.app",
+    "https://react-frontend-eosin-one.vercel.app",
+]
 
 
 # Application definition
@@ -47,6 +56,7 @@ INSTALLED_APPS = [
     'counselling',
     'resources',
     'administration',
+    'fund',
 ]
 
 MIDDLEWARE = [
@@ -83,10 +93,10 @@ WSGI_APPLICATION = 'semaspace.wsgi.application'
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
 DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
-    }
+    'default': dj_database_url.config(
+        default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}",
+        conn_max_age=600
+    )
 }
 
 
@@ -125,13 +135,14 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
 STATIC_URL = 'static/'
+STATIC_ROOT = BASE_DIR / 'staticfiles'
 STATICFILES_DIRS = [
     BASE_DIR / 'static'
 ]
 
 
 # Email
-# https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
+# https://docs.djangoproject.com/en/6.1/howto/email-configuration
 
 MAILERS = {
     'default': {
@@ -139,3 +150,20 @@ MAILERS = {
     },
 }
 AUTH_USER_MODEL = 'accounts.User'
+
+# =====================================
+# SAFARICOM DARAJA CONFIGURATION
+# =====================================
+
+DARAJA_BASE_URL = "https://sandbox.safaricom.co.ke"
+
+DARAJA_CONSUMER_KEY = os.environ.get("DARAJA_CONSUMER_KEY", "")
+DARAJA_CONSUMER_SECRET = os.environ.get("DARAJA_CONSUMER_SECRET", "")
+
+DARAJA_BUSINESS_SHORTCODE = os.environ.get(
+    "DARAJA_BUSINESS_SHORTCODE", "174379"
+)
+
+DARAJA_PASSKEY = os.environ.get("DARAJA_PASSKEY", "")
+
+DARAJA_CALLBACK_URL = os.environ.get("DARAJA_CALLBACK_URL", "")
