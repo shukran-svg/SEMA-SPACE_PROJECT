@@ -1,11 +1,12 @@
-import {useEffect, useState} from 'react';
-import {Link} from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import api from '../../api/axios';
 
 export default function CounsellorDashboard() {
     const [data, setData] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
+    const navigate = useNavigate();
 
     const loadDashboard = async () => {
         setLoading(true);
@@ -15,9 +16,16 @@ export default function CounsellorDashboard() {
             const response = await api.get('/counselling/counsellor/dashboard/');
             setData(response.data);
         } catch (err) {
+            if (err.response?.status === 401) {
+                navigate('/login');
+                return;
+            }
+
             setError(
                 err.response?.data?.error ||
-                'Unable to load your dashboard.'
+                (err.response?.status
+                    ? `Unable to load your dashboard (HTTP ${err.response.status}).`
+                    : 'Unable to load your dashboard.')
             );
         } finally {
             setLoading(false);
