@@ -6,6 +6,7 @@ from django.shortcuts import get_object_or_404
 from django.views.decorators.http import require_http_methods, require_POST
 from django.views.decorators.csrf import csrf_protect
 from django.contrib.auth.decorators import login_required
+from django.utils import timezone
 from django.utils.dateparse import parse_date, parse_time
 
 from .models import CounsellingRequest
@@ -26,6 +27,32 @@ def login_required_json(view_func):
         return view_func(request, *args, **kwargs)
 
     return wrapper
+
+
+def get_request_data(request):
+    if request.content_type == 'application/json':
+        try:
+            data = json.loads(request.body)
+            return data if isinstance(data, dict) else {}
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            return {}
+    return request.POST
+
+
+def serialise_case(item):
+    return {
+        "case_reference": str(item.case_reference),
+        "category": item.category,
+        "description": item.description,
+        "status": item.status,
+        "student_username": item.student.username,
+        "rejection_reason": item.rejection_reason,
+        "reviewed_at": item.reviewed_at.isoformat() if item.reviewed_at else None,
+        "created_at": item.created_at.isoformat(),
+        "updated_at": item.updated_at.isoformat(),
+        "appointment_date": str(item.appointment_date) if item.appointment_date else None,
+        "appointment_time": item.appointment_time.strftime('%H:%M') if item.appointment_time else None,
+    }
 
 
 # ==========================================
@@ -103,6 +130,8 @@ def counselling_requests(request):
                 item.appointment_time.strftime('%H:%M')
                 if item.appointment_time else None
             ),
+            "rejection_reason": item.rejection_reason,
+            "reviewed_at": item.reviewed_at.isoformat() if item.reviewed_at else None,
 
             "created_at": item.created_at.isoformat()
         }
@@ -142,8 +171,145 @@ def counselling_request_detail(request, case_reference):
             if item.appointment_time else None
         ),
 
+        "rejection_reason": item.rejection_reason,
+        "reviewed_at": item.reviewed_at.isoformat() if item.reviewed_at else None,
         "created_at": item.created_at.isoformat(),
         "updated_at": item.updated_at.isoformat()
+    })
+
+
+# ==========================================
+# COUNSELLOR CASE ACTIONS
+# ==========================================
+
+@login_required
+@require_http_methods(["GET"])
+def pending_cases(request):
+    if request.user.role != 'COUNSELLOR':
+        return JsonResponse({"error": "Access denied. Counsellor access only."}, status=403)
+
+    cases = CounsellingRequest.objects.filter(
+        status=CounsellingRequest.Status.PENDING,
+        counsellor__isnull=True,
+    ).order_by('-created_at')
+
+    return JsonResponse({
+        "cases": [serialise_case(item) for item in cases],
+        "total_pending_cases": cases.count(),
+    })
+
+
+@login_required
+@require_POST
+def approve_case(request, case_reference):
+    if request.user.role != 'COUNSELLOR':
+        return JsonResponse({"error": "Access denied. Counsellor access only."}, status=403)
+
+    case = get_object_or_404(
+        CounsellingRequest,
+        case_reference=case_reference,
+        status=CounsellingRequest.Status.PENDING,
+        counsellor__isnull=True,
+    )
+
+    case.counsellor = request.user
+    case.status = CounsellingRequest.Status.APPROVED
+    case.rejection_reason = ''
+    case.reviewed_by = request.user
+    case.reviewed_at = timezone.now()
+    case.save()
+
+    return JsonResponse({
+        "message": "Counselling case approved.",
+        "case": serialise_case(case),
+    })
+
+
+@login_required
+@require_POST
+def reject_case(request, case_reference):
+    if request.user.role != 'COUNSELLOR':
+        return JsonResponse({"error": "Access denied. Counsellor access only."}, status=403)
+
+    case = get_object_or_404(
+        CounsellingRequest,
+        case_reference=case_reference,
+        status=CounsellingRequest.Status.PENDING,
+        counsellor__isnull=True,
+    )
+
+    data = get_request_data(request)
+    reason = str(data.get('reason', '')).strip()
+
+    if not reason:
+        return JsonResponse({"error": "A rejection reason is required."}, status=400)
+
+    case.status = CounsellingRequest.Status.REJECTED
+    case.counsellor = None
+    case.rejection_reason = reason
+    case.reviewed_by = request.user
+    case.reviewed_at = timezone.now()
+    case.save()
+
+    return JsonResponse({
+        "message": "Counselling case rejected.",
+        "case": serialise_case(case),
+    })
+
+
+@login_required
+@require_http_methods(["PATCH", "POST"])
+def edit_case(request, case_reference):
+    if request.user.role != 'COUNSELLOR':
+        return JsonResponse({"error": "Access denied. Counsellor access only."}, status=403)
+
+    case = get_object_or_404(
+        CounsellingRequest,
+        case_reference=case_reference,
+        counsellor=request.user,
+    )
+
+    data = get_request_data(request)
+    category = str(data.get('category', case.category)).strip().upper()
+    description = str(data.get('description', case.description)).strip()
+
+    if category not in CounsellingRequest.Category.values:
+        return JsonResponse({"error": "Invalid counselling category."}, status=400)
+
+    if len(description) < 1:
+        return JsonResponse({"error": "Case description is required."}, status=400)
+
+    case.category = category
+    case.description = description
+    case.save()
+
+    return JsonResponse({
+        "message": "Counselling case updated.",
+        "case": serialise_case(case),
+    })
+
+
+@login_required
+@require_POST
+def complete_case(request, case_reference):
+    if request.user.role != 'COUNSELLOR':
+        return JsonResponse({"error": "Access denied. Counsellor access only."}, status=403)
+
+    case = get_object_or_404(
+        CounsellingRequest,
+        case_reference=case_reference,
+        counsellor=request.user,
+    )
+
+    if case.status in [CounsellingRequest.Status.CANCELLED, CounsellingRequest.Status.REJECTED]:
+        return JsonResponse({"error": "This case cannot be completed."}, status=400)
+
+    case.status = CounsellingRequest.Status.COMPLETED
+    case.save()
+
+    return JsonResponse({
+        "message": "Counselling case completed.",
+        "case": serialise_case(case),
     })
 
 

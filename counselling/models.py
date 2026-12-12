@@ -15,6 +15,8 @@ class CounsellingRequest(models.Model):
     class Status(models.TextChoices):
         PENDING = 'PENDING', 'Pending'
         ASSIGNED = 'ASSIGNED', 'Assigned'
+        APPROVED = 'APPROVED', 'Approved'
+        REJECTED = 'REJECTED', 'Rejected'
         SCHEDULED = 'SCHEDULED', 'Scheduled'
         COMPLETED = 'COMPLETED', 'Completed'
         CANCELLED = 'CANCELLED', 'Cancelled'
@@ -58,15 +60,19 @@ class CounsellingRequest(models.Model):
 
     appointment_date = models.DateField(null=True, blank=True)
     appointment_time = models.TimeField(null=True, blank=True)
+    rejection_reason = models.TextField(blank=True)
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='reviewed_counselling_cases'
+    )
 
     class Meta:
         ordering = ['-created_at']
 
-    def save(self, *args, **kwargs):
-        if self.counsellor_id and self.status == self.Status.PENDING:
-            self.status = self.Status.ASSIGNED
-
-        super().save(*args, **kwargs)
 
     def __str__(self):
         return f"Case {self.case_reference}"

@@ -224,6 +224,16 @@ export default function CounsellingStudent() {
 
                                     </div>
 
+                                    {request.status === 'REJECTED' && request.rejection_reason && (
+                                        <div className="request-appointment">
+                                            <span>×</span>
+                                            <div>
+                                                <strong>Request rejected</strong>
+                                                <p>{request.rejection_reason}</p>
+                                            </div>
+                                        </div>
+                                    )}
+
                                     {request.appointment_date && (
                                         <div className="request-appointment">
                                             <span>📅</span>
