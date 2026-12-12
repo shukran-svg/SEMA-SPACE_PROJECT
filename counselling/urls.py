@@ -18,6 +18,8 @@ urlpatterns = [
         'counsellor/case/<uuid:case_reference>/edit/', views.edit_case, name='edit_case'),
     path(
         'counsellor/case/<uuid:case_reference>/complete/', views.complete_case, name='complete_case'),
+    path(
+        'counsellor/case/<uuid:case_reference>/delete/', views.delete_case, name='delete_case'),
 
     path(
         'counsellor/case/<uuid:case_reference>/status/', views.update_case_status, name='update_case_status'),

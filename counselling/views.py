@@ -6,6 +6,7 @@ from django.shortcuts import get_object_or_404
 from django.views.decorators.http import require_http_methods, require_POST
 from django.views.decorators.csrf import csrf_protect
 from django.contrib.auth.decorators import login_required
+from django.db import transaction
 from django.utils import timezone
 from django.utils.dateparse import parse_date, parse_time
 
@@ -130,9 +131,6 @@ def counselling_requests(request):
                 item.appointment_time.strftime('%H:%M')
                 if item.appointment_time else None
             ),
-            "rejection_reason": item.rejection_reason,
-            "reviewed_at": item.reviewed_at.isoformat() if item.reviewed_at else None,
-
             "created_at": item.created_at.isoformat()
         }
         for item in requests
@@ -171,8 +169,6 @@ def counselling_request_detail(request, case_reference):
             if item.appointment_time else None
         ),
 
-        "rejection_reason": item.rejection_reason,
-        "reviewed_at": item.reviewed_at.isoformat() if item.reviewed_at else None,
         "created_at": item.created_at.isoformat(),
         "updated_at": item.updated_at.isoformat()
     })
@@ -205,19 +201,23 @@ def approve_case(request, case_reference):
     if request.user.role != 'COUNSELLOR':
         return JsonResponse({"error": "Access denied. Counsellor access only."}, status=403)
 
-    case = get_object_or_404(
-        CounsellingRequest,
-        case_reference=case_reference,
-        status=CounsellingRequest.Status.PENDING,
-        counsellor__isnull=True,
-    )
+    with transaction.atomic():
+        case = get_object_or_404(
+            CounsellingRequest.objects.select_for_update(),
+            case_reference=case_reference,
+        )
 
-    case.counsellor = request.user
-    case.status = CounsellingRequest.Status.APPROVED
-    case.rejection_reason = ''
-    case.reviewed_by = request.user
-    case.reviewed_at = timezone.now()
-    case.save()
+        if case.status != CounsellingRequest.Status.PENDING or case.counsellor_id:
+            return JsonResponse({
+                "error": "Only pending unassigned cases can be approved."
+            }, status=409)
+
+        case.counsellor = request.user
+        case.status = CounsellingRequest.Status.APPROVED
+        case.rejection_reason = ''
+        case.reviewed_by = request.user
+        case.reviewed_at = timezone.now()
+        case.save()
 
     return JsonResponse({
         "message": "Counselling case approved.",
@@ -231,25 +231,29 @@ def reject_case(request, case_reference):
     if request.user.role != 'COUNSELLOR':
         return JsonResponse({"error": "Access denied. Counsellor access only."}, status=403)
 
-    case = get_object_or_404(
-        CounsellingRequest,
-        case_reference=case_reference,
-        status=CounsellingRequest.Status.PENDING,
-        counsellor__isnull=True,
-    )
-
     data = get_request_data(request)
     reason = str(data.get('reason', '')).strip()
 
     if not reason:
         return JsonResponse({"error": "A rejection reason is required."}, status=400)
 
-    case.status = CounsellingRequest.Status.REJECTED
-    case.counsellor = None
-    case.rejection_reason = reason
-    case.reviewed_by = request.user
-    case.reviewed_at = timezone.now()
-    case.save()
+    with transaction.atomic():
+        case = get_object_or_404(
+            CounsellingRequest.objects.select_for_update(),
+            case_reference=case_reference,
+        )
+
+        if case.status != CounsellingRequest.Status.PENDING or case.counsellor_id:
+            return JsonResponse({
+                "error": "Only pending unassigned cases can be rejected."
+            }, status=409)
+
+        case.status = CounsellingRequest.Status.REJECTED
+        case.counsellor = None
+        case.rejection_reason = reason
+        case.reviewed_by = request.user
+        case.reviewed_at = timezone.now()
+        case.save()
 
     return JsonResponse({
         "message": "Counselling case rejected.",
@@ -263,25 +267,35 @@ def edit_case(request, case_reference):
     if request.user.role != 'COUNSELLOR':
         return JsonResponse({"error": "Access denied. Counsellor access only."}, status=403)
 
-    case = get_object_or_404(
-        CounsellingRequest,
-        case_reference=case_reference,
-        counsellor=request.user,
-    )
-
     data = get_request_data(request)
-    category = str(data.get('category', case.category)).strip().upper()
-    description = str(data.get('description', case.description)).strip()
+    category = str(data.get('category', '')).strip().upper()
+    description = str(data.get('description', '')).strip()
 
-    if category not in CounsellingRequest.Category.values:
+    if category and category not in CounsellingRequest.Category.values:
         return JsonResponse({"error": "Invalid counselling category."}, status=400)
 
-    if len(description) < 1:
+    if 'description' in data and not description:
         return JsonResponse({"error": "Case description is required."}, status=400)
 
-    case.category = category
-    case.description = description
-    case.save()
+    with transaction.atomic():
+        case = get_object_or_404(
+            CounsellingRequest.objects.select_for_update(),
+            case_reference=case_reference,
+            counsellor=request.user,
+        )
+
+        if case.status in (
+            CounsellingRequest.Status.REJECTED,
+            CounsellingRequest.Status.COMPLETED,
+            CounsellingRequest.Status.CANCELLED,
+        ):
+            return JsonResponse({"error": "Terminal cases cannot be edited."}, status=409)
+
+        if category:
+            case.category = category
+        if description:
+            case.description = description
+        case.save()
 
     return JsonResponse({
         "message": "Counselling case updated.",
@@ -295,21 +309,58 @@ def complete_case(request, case_reference):
     if request.user.role != 'COUNSELLOR':
         return JsonResponse({"error": "Access denied. Counsellor access only."}, status=403)
 
-    case = get_object_or_404(
-        CounsellingRequest,
-        case_reference=case_reference,
-        counsellor=request.user,
-    )
+    with transaction.atomic():
+        case = get_object_or_404(
+            CounsellingRequest.objects.select_for_update(),
+            case_reference=case_reference,
+            counsellor=request.user,
+        )
 
-    if case.status in [CounsellingRequest.Status.CANCELLED, CounsellingRequest.Status.REJECTED]:
-        return JsonResponse({"error": "This case cannot be completed."}, status=400)
+        if case.status not in (
+        CounsellingRequest.Status.ASSIGNED,
+        CounsellingRequest.Status.APPROVED,
+        CounsellingRequest.Status.SCHEDULED,
+        ):
+            return JsonResponse({
+                "error": "Only assigned, approved, or scheduled cases can be completed."
+            }, status=409)
 
-    case.status = CounsellingRequest.Status.COMPLETED
-    case.save()
+        case.status = CounsellingRequest.Status.COMPLETED
+        case.save()
 
     return JsonResponse({
         "message": "Counselling case completed.",
         "case": serialise_case(case),
+    })
+
+
+@login_required
+@require_http_methods(["DELETE", "POST"])
+def delete_case(request, case_reference):
+    if request.user.role != 'COUNSELLOR':
+        return JsonResponse({"error": "Access denied. Counsellor access only."}, status=403)
+
+    with transaction.atomic():
+        case = get_object_or_404(
+            CounsellingRequest.objects.select_for_update(),
+            case_reference=case_reference,
+            counsellor=request.user,
+        )
+
+        if case.status in (
+            CounsellingRequest.Status.REJECTED,
+            CounsellingRequest.Status.COMPLETED,
+            CounsellingRequest.Status.CANCELLED,
+        ):
+            return JsonResponse({
+                "error": "Terminal cases cannot be deleted."
+            }, status=409)
+
+        case.delete()
+
+    return JsonResponse({
+        "message": "Counselling case deleted.",
+        "case_reference": str(case_reference),
     })
 
 
@@ -369,32 +420,41 @@ def update_case_status(request, case_reference):
             "error": "Access denied. Counsellor access only."
         }, status=403)
 
-    try:
-        case = CounsellingRequest.objects.get(
-            case_reference=case_reference,
-            counsellor=request.user
-        )
-
-    except CounsellingRequest.DoesNotExist:
-        return JsonResponse({
-            "error": "Case not found or not assigned to you."
-        }, status=404)
-
     new_status = request.POST.get('status')
+    allowed_statuses = {
+        CounsellingRequest.Status.SCHEDULED: (
+            CounsellingRequest.Status.ASSIGNED,
+            CounsellingRequest.Status.APPROVED,
+            CounsellingRequest.Status.SCHEDULED,
+        ),
+        CounsellingRequest.Status.COMPLETED: (
+            CounsellingRequest.Status.ASSIGNED,
+            CounsellingRequest.Status.APPROVED,
+            CounsellingRequest.Status.SCHEDULED,
+        ),
+        CounsellingRequest.Status.CANCELLED: (
+            CounsellingRequest.Status.ASSIGNED,
+            CounsellingRequest.Status.APPROVED,
+            CounsellingRequest.Status.SCHEDULED,
+        ),
+    }
 
-    allowed_statuses = [
-        CounsellingRequest.Status.SCHEDULED,
-        CounsellingRequest.Status.COMPLETED,
-        CounsellingRequest.Status.CANCELLED
-    ]
+    with transaction.atomic():
+        try:
+            case = CounsellingRequest.objects.select_for_update().get(
+                case_reference=case_reference,
+                counsellor=request.user,
+            )
+        except CounsellingRequest.DoesNotExist:
+            return JsonResponse({
+                "error": "Case not found or not assigned to you."
+            }, status=404)
 
-    if new_status not in allowed_statuses:
-        return JsonResponse({
-            "error": "Invalid status."
-        }, status=400)
+        if new_status not in allowed_statuses or case.status not in allowed_statuses[new_status]:
+            return JsonResponse({"error": "Invalid status."}, status=409)
 
-    case.status = new_status
-    case.save()
+        case.status = new_status
+        case.save()
 
     return JsonResponse({
         "message": "Case status updated successfully.",
@@ -415,42 +475,38 @@ def schedule_appointment(request, case_reference):
             "error": "Access denied. Counsellor access only."
         }, status=403)
 
-    try:
-        case = CounsellingRequest.objects.get(
-            case_reference=case_reference,
-            counsellor=request.user
-        )
-
-    except CounsellingRequest.DoesNotExist:
-        return JsonResponse({
-            "error": "Case not found or not assigned to you."
-        }, status=404)
-
-    if case.status in [
-        CounsellingRequest.Status.COMPLETED,
-        CounsellingRequest.Status.CANCELLED
-    ]:
-        return JsonResponse({
-            "error": "Cannot schedule a completed or cancelled case."
-        }, status=400)
-
-    appointment_date = parse_date(
-        request.POST.get('appointment_date', '')
-    )
-
-    appointment_time = parse_time(
-        request.POST.get('appointment_time', '')
-    )
+    appointment_date = parse_date(request.POST.get('appointment_date', ''))
+    appointment_time = parse_time(request.POST.get('appointment_time', ''))
 
     if not appointment_date or not appointment_time:
         return JsonResponse({
             "error": "A valid appointment date and time are required."
         }, status=400)
 
-    case.appointment_date = appointment_date
-    case.appointment_time = appointment_time
-    case.status = CounsellingRequest.Status.SCHEDULED
-    case.save()
+    with transaction.atomic():
+        try:
+            case = CounsellingRequest.objects.select_for_update().get(
+                case_reference=case_reference,
+                counsellor=request.user,
+            )
+        except CounsellingRequest.DoesNotExist:
+            return JsonResponse({
+                "error": "Case not found or not assigned to you."
+            }, status=404)
+
+        if case.status not in (
+            CounsellingRequest.Status.ASSIGNED,
+            CounsellingRequest.Status.APPROVED,
+            CounsellingRequest.Status.SCHEDULED,
+        ):
+            return JsonResponse({
+                "error": "Only assigned, approved, or scheduled cases can be scheduled."
+            }, status=409)
+
+        case.appointment_date = appointment_date
+        case.appointment_time = appointment_time
+        case.status = CounsellingRequest.Status.SCHEDULED
+        case.save()
 
     return JsonResponse({
         "message": "Appointment scheduled successfully.",
