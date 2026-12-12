@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import api from '../../api/axios';
 
 export default function CounsellorCases() {
@@ -10,6 +11,8 @@ export default function CounsellorCases() {
     const [pendingCases, setPendingCases] = useState([]);
     const [rejecting, setRejecting] = useState({ caseReference: '', reason: '' });
     const [editing, setEditing] = useState({ caseReference: '', category: '', description: '' });
+
+    const navigate = useNavigate();
 
     const [appointment, setAppointment] = useState({
         caseReference: '',
@@ -28,6 +31,11 @@ export default function CounsellorCases() {
 
             setCases(response.data.cases || []);
         } catch (err) {
+            if (err.response?.status === 401) {
+                navigate('/login');
+                return;
+            }
+
             setError(
                 err.response?.data?.error ||
                 'Unable to load assigned cases. Please try again.'
@@ -42,6 +50,11 @@ export default function CounsellorCases() {
             const response = await api.get('/counselling/counsellor/pending/');
             setPendingCases(response.data.cases || []);
         } catch (err) {
+            if (err.response?.status === 401) {
+                navigate('/login');
+                return;
+            }
+
             setError(err.response?.data?.error || 'Unable to load pending cases.');
         }
     };

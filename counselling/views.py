@@ -182,7 +182,7 @@ def counselling_request_detail(request, case_reference):
 # COUNSELLOR CASE ACTIONS
 # ==========================================
 
-@login_required
+@login_required_json
 @require_http_methods(["GET"])
 def pending_cases(request):
     if request.user.role != 'COUNSELLOR':
@@ -317,7 +317,7 @@ def complete_case(request, case_reference):
 # COUNSELLOR DASHBOARD
 # ==========================================
 
-@login_required
+@login_required_json
 def counsellor_dashboard(request):
     if request.user.role != 'COUNSELLOR':
         return JsonResponse(
