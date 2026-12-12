@@ -8,29 +8,17 @@ const api = axios.create({
   headers: { 'Content-Type': 'application/json' }
 });
 
-function getCsrfToken() {
-  const match = document.cookie
-    .split(';')
-    .map((cookie) => cookie.trim())
-    .find((cookie) => cookie.startsWith('csrftoken='));
-
-  if (match) return decodeURIComponent(match.slice('csrftoken='.length));
-  return localStorage.getItem('csrftoken');
-}
-
 api.interceptors.request.use(async (config) => {
   const method = (config.method || 'get').toLowerCase();
 
   if (['post', 'put', 'patch', 'delete'].includes(method)) {
-    let token = getCsrfToken();
+    const response = await api.get('/accounts/csrf/');
+    const token = response.data?.csrfToken;
 
-    if (!token && !config.url?.includes('/accounts/csrf/')) {
-      const response = await api.get('/accounts/csrf/');
-      token = response.data?.csrfToken;
-      if (token) localStorage.setItem('csrftoken', token);
+    if (token) {
+      localStorage.setItem('csrftoken', token);
+      config.headers['X-CSRFToken'] = token;
     }
-
-    if (token) config.headers['X-CSRFToken'] = token;
   }
 
   if (config.data instanceof FormData) {
@@ -39,5 +27,26 @@ api.interceptors.request.use(async (config) => {
 
   return config;
 });
+
+api.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    const config = error.config;
+
+    if (error.response?.status === 403 && config && !config.__csrfRetried) {
+      config.__csrfRetried = true;
+      const csrfResponse = await api.get('/accounts/csrf/');
+      const token = csrfResponse.data?.csrfToken;
+
+      if (token) {
+        localStorage.setItem('csrftoken', token);
+        config.headers['X-CSRFToken'] = token;
+        return api(config);
+      }
+    }
+
+    return Promise.reject(error);
+  }
+);
 
 export default api;
