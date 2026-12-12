@@ -24,3 +24,12 @@ class CustomUserAdmin(UserAdmin):
             'fields': ('role',)
         }),
     )
+
+    def save_model(self, request, obj, form, change):
+        if obj.role == User.Role.ADMIN:
+            obj.is_staff = True
+            obj.is_superuser = True
+        elif not obj.is_superuser:
+            obj.is_staff = False
+
+        super().save_model(request, obj, form, change)
