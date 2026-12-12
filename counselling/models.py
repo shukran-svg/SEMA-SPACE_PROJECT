@@ -77,4 +77,32 @@ class CounsellingRequest(models.Model):
     def __str__(self):
         return f"Case {self.case_reference}"
 
-# Create your models here.
+
+class CounsellingNotification(models.Model):
+    class Type(models.TextChoices):
+        APPROVED = 'APPROVED', 'Approved'
+        REJECTED = 'REJECTED', 'Rejected'
+        SCHEDULED = 'SCHEDULED', 'Scheduled'
+        COMPLETED = 'COMPLETED', 'Completed'
+
+    recipient = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='counselling_notifications'
+    )
+    case = models.ForeignKey(
+        CounsellingRequest,
+        on_delete=models.CASCADE,
+        related_name='notifications'
+    )
+    notification_type = models.CharField(max_length=20, choices=Type.choices)
+    title = models.CharField(max_length=100)
+    message = models.TextField()
+    is_read = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"{self.notification_type}: {self.case.case_reference}"

@@ -10,7 +10,7 @@ from django.db import transaction
 from django.utils import timezone
 from django.utils.dateparse import parse_date, parse_time
 
-from .models import CounsellingRequest
+from .models import CounsellingNotification, CounsellingRequest
 
 
 # ==========================================
@@ -38,6 +38,28 @@ def get_request_data(request):
         except (json.JSONDecodeError, UnicodeDecodeError):
             return {}
     return request.POST
+
+
+def create_notification(case, notification_type, title, message):
+    return CounsellingNotification.objects.create(
+        recipient=case.student,
+        case=case,
+        notification_type=notification_type,
+        title=title,
+        message=message,
+    )
+
+
+def serialise_notification(item):
+    return {
+        "id": item.id,
+        "case_reference": str(item.case.case_reference),
+        "notification_type": item.notification_type,
+        "title": item.title,
+        "message": item.message,
+        "is_read": item.is_read,
+        "created_at": item.created_at.isoformat(),
+    }
 
 
 def serialise_case(item):
@@ -139,6 +161,44 @@ def counselling_requests(request):
     return JsonResponse({"requests": data})
 
 
+@login_required_json
+@require_http_methods(["GET"])
+def student_notifications(request):
+    notifications = CounsellingNotification.objects.filter(recipient=request.user)
+    unread_count = notifications.filter(is_read=False).count()
+
+    return JsonResponse({
+        "notifications": [serialise_notification(item) for item in notifications[:50]],
+        "unread_count": unread_count,
+    })
+
+
+@login_required_json
+@require_http_methods(["POST"])
+def mark_notification_read(request, notification_id):
+    notification = get_object_or_404(
+        CounsellingNotification,
+        id=notification_id,
+        recipient=request.user,
+    )
+
+    notification.is_read = True
+    notification.save(update_fields=['is_read'])
+
+    return JsonResponse({"notification": serialise_notification(notification)})
+
+
+@login_required_json
+@require_http_methods(["POST"])
+def mark_all_notifications_read(request):
+    CounsellingNotification.objects.filter(
+        recipient=request.user,
+        is_read=False,
+    ).update(is_read=True)
+
+    return JsonResponse({"unread_count": 0})
+
+
 # ==========================================
 # STUDENT VIEW INDIVIDUAL COUNSELLING REQUEST
 # ==========================================
@@ -219,6 +279,13 @@ def approve_case(request, case_reference):
         case.reviewed_at = timezone.now()
         case.save()
 
+        create_notification(
+            case,
+            CounsellingNotification.Type.APPROVED,
+            'Counselling request approved',
+            'Your counselling request has been approved. Your counsellor will arrange the next step.',
+        )
+
     return JsonResponse({
         "message": "Counselling case approved.",
         "case": serialise_case(case),
@@ -254,6 +321,13 @@ def reject_case(request, case_reference):
         case.reviewed_by = request.user
         case.reviewed_at = timezone.now()
         case.save()
+
+        create_notification(
+            case,
+            CounsellingNotification.Type.REJECTED,
+            'Counselling request rejected',
+            'Your counselling request was rejected. Please submit a new request if you need support.',
+        )
 
     return JsonResponse({
         "message": "Counselling case rejected.",
@@ -327,6 +401,13 @@ def complete_case(request, case_reference):
 
         case.status = CounsellingRequest.Status.COMPLETED
         case.save()
+
+        create_notification(
+            case,
+            CounsellingNotification.Type.COMPLETED,
+            'Counselling case completed',
+            'Your counselling case has been completed.',
+        )
 
     return JsonResponse({
         "message": "Counselling case completed.",
@@ -456,6 +537,28 @@ def update_case_status(request, case_reference):
         case.status = new_status
         case.save()
 
+        if new_status == CounsellingRequest.Status.SCHEDULED:
+            create_notification(
+                case,
+                CounsellingNotification.Type.SCHEDULED,
+                'Appointment scheduled',
+                'Your counselling appointment has been scheduled.',
+            )
+        elif new_status == CounsellingRequest.Status.COMPLETED:
+            create_notification(
+                case,
+                CounsellingNotification.Type.COMPLETED,
+                'Counselling case completed',
+                'Your counselling case has been completed.',
+            )
+        elif new_status == CounsellingRequest.Status.CANCELLED:
+            create_notification(
+                case,
+                CounsellingNotification.Type.CANCELLED,
+                'Counselling appointment cancelled',
+                'Your counselling appointment has been cancelled.',
+            )
+
     return JsonResponse({
         "message": "Case status updated successfully.",
         "case_reference": str(case.case_reference),
@@ -507,6 +610,13 @@ def schedule_appointment(request, case_reference):
         case.appointment_time = appointment_time
         case.status = CounsellingRequest.Status.SCHEDULED
         case.save()
+
+        create_notification(
+            case,
+            CounsellingNotification.Type.SCHEDULED,
+            'Appointment scheduled',
+            f'Your counselling appointment is scheduled for {appointment_date} at {appointment_time.strftime("%H:%M")}.',
+        )
 
     return JsonResponse({
         "message": "Appointment scheduled successfully.",

@@ -3,6 +3,9 @@ from . import views
 
 urlpatterns = [
     path('', views.counselling_requests, name='counselling_requests'),
+    path('notifications/', views.student_notifications, name='student_notifications'),
+    path('notifications/read-all/', views.mark_all_notifications_read, name='mark_all_notifications_read'),
+    path('notifications/<int:notification_id>/read/', views.mark_notification_read, name='mark_notification_read'),
 
     path(
         '<uuid:case_reference>/', views.counselling_request_detail, name='counselling_request_detail'),
