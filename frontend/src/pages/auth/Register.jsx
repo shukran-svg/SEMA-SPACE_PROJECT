@@ -6,6 +6,7 @@ export default function Register() {
     const [username, setUsername] = useState('');
     const [p1, setP1] = useState('');
     const [p2, setP2] = useState('');
+    const [role, setRole] = useState('STUDENT');
     const [msg, setMsg] = useState('');
     const [error, setError] = useState('');
 
@@ -18,7 +19,7 @@ export default function Register() {
         setMsg('');
 
         try {
-            const user = await register(username, p1, p2);
+            const user = await register(username, p1, p2, role);
 
             setMsg('Account created successfully.');
             navigate(
@@ -126,6 +127,19 @@ export default function Register() {
                                 onChange={(e) => setUsername(e.target.value)}
                                 required
                             />
+
+                            <label className="form-label">
+                                Register as
+                            </label>
+                            <select
+                                className="form-control login-input"
+                                value={role}
+                                onChange={(e) => setRole(e.target.value)}
+                                required
+                            >
+                                <option value="STUDENT">Student</option>
+                                <option value="COUNSELLOR">Counsellor</option>
+                            </select>
 
                             <label className="form-label">
                                 Password

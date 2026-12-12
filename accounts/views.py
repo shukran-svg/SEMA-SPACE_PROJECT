@@ -41,7 +41,7 @@ def register(request):
             "errors": form.errors}, status=400)
 
     return JsonResponse({
-        "message": "Send a POST request with username,password1 and password2."})
+        "message": "Send a POST request with username, password1, password2, and role."})
 
 
 @csrf_protect

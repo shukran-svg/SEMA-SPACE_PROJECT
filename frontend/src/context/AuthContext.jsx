@@ -32,11 +32,12 @@ export function AuthProvider({ children }) {
     return u;
   };
 
-  const register = async (username, password1, password2) => {
+  const register = async (username, password1, password2, role) => {
     const form = new URLSearchParams();
     form.append('username', username);
     form.append('password1', password1);
     form.append('password2', password2);
+    form.append('role', role);
     const res = await api.post('/accounts/register/', form, { headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
     const u = { username: res.data.username, role: res.data.role };
     setUser(u);
