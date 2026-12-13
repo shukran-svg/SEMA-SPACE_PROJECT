@@ -14,8 +14,11 @@ ROLE_REDIRECTS = {
 }
 @ensure_csrf_cookie
 def get_csrf_token(request):
+    from django.middleware.csrf import get_token
+
     return JsonResponse({
-        "message": "CSRF cookie set successfully."
+        "message": "CSRF cookie set successfully.",
+        "csrfToken": get_token(request)
     })
 
 @csrf_protect
