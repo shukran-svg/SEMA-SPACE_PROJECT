@@ -1,6 +1,3 @@
-
-
-# Create your models here.
 from django.db import models
 
 
@@ -14,11 +11,29 @@ class Resource(models.Model):
         RELATIONSHIPS = 'RELATIONSHIPS', 'Relationships'
         PROFESSIONAL = 'PROFESSIONAL', 'Professional Support'
 
+    class ResourceType(models.TextChoices):
+        BOOK = 'BOOK', 'Book'
+        ARTICLE = 'ARTICLE', 'Article'
+        VIDEO = 'VIDEO', 'Video'
+        GUIDE = 'GUIDE', 'Guide'
+
     title = models.CharField(max_length=200)
+
+    author = models.CharField(
+        max_length=200,
+        blank=True,
+        default=''
+    )
 
     category = models.CharField(
         max_length=30,
         choices=Category.choices
+    )
+
+    resource_type = models.CharField(
+        max_length=20,
+        choices=ResourceType.choices,
+        default=ResourceType.GUIDE
     )
 
     description = models.TextField()
@@ -26,6 +41,11 @@ class Resource(models.Model):
     content = models.TextField()
 
     external_link = models.URLField(
+        blank=True,
+        null=True
+    )
+
+    cover_image_url = models.URLField(
         blank=True,
         null=True
     )

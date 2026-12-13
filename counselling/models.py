@@ -5,6 +5,7 @@ from django.db import models
 
 
 class CounsellingRequest(models.Model):
+
     class Category(models.TextChoices):
         ACADEMIC = 'ACADEMIC', 'Academic Stress'
         PERSONAL = 'PERSONAL', 'Personal Challenges'
@@ -57,7 +58,27 @@ class CounsellingRequest(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     appointment_date = models.DateField(null=True, blank=True)
+
     appointment_time = models.TimeField(null=True, blank=True)
+
+    # Counselling request review information
+    rejection_reason = models.TextField(
+        blank=True,
+        default=""
+    )
+
+    reviewed_at = models.DateTimeField(
+        null=True,
+        blank=True
+    )
+
+    reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='reviewed_counselling_requests'
+    )
 
     class Meta:
         ordering = ['-created_at']
@@ -70,5 +91,3 @@ class CounsellingRequest(models.Model):
 
     def __str__(self):
         return f"Case {self.case_reference}"
-
-# Create your models here.
