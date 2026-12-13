@@ -16,4 +16,17 @@ urlpatterns = [
 path(
     'counsellor/case/<uuid:case_reference>/',views.counsellor_case_detail,name='counsellor_case_detail'),
 
+
+path(
+    'admin/requests/',
+    views.admin_counselling_requests,
+    name='admin_counselling_requests'
+),
+
+path(
+    'admin/requests/<uuid:case_reference>/assign/',
+    views.admin_assign_counsellor,
+    name='admin_assign_counsellor'
+),
+
 ]

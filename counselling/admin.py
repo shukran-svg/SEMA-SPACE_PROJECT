@@ -1,4 +1,3 @@
-
 from django.contrib import admin
 from django import forms
 from django.contrib.auth import get_user_model
@@ -21,6 +20,22 @@ class CounsellingRequestAdminForm(forms.ModelForm):
             role=User.Role.COUNSELLOR
         )
 
+    def clean(self):
+        cleaned_data = super().clean()
+
+        status = cleaned_data.get('status')
+        counsellor = cleaned_data.get('counsellor')
+
+        if status == CounsellingRequest.Status.ASSIGNED and not counsellor:
+            raise forms.ValidationError(
+                "You must select a counsellor before approving this request."
+            )
+
+        if counsellor and status == CounsellingRequest.Status.PENDING:
+            cleaned_data['status'] = CounsellingRequest.Status.ASSIGNED
+
+        return cleaned_data
+
 
 @admin.register(CounsellingRequest)
 class CounsellingRequestAdmin(admin.ModelAdmin):
@@ -41,16 +56,14 @@ class CounsellingRequestAdmin(admin.ModelAdmin):
 
     readonly_fields = (
         'case_reference',
+        'student',
+        'description',
         'created_at',
         'updated_at'
     )
 
-
     list_editable = ('counsellor', 'status')
 
-    exclude = ('student', 'description')
-
-    # Restrict counsellor dropdown to counsellor accounts only
     def formfield_for_foreignkey(self, db_field, request, **kwargs):
 
         if db_field.name == 'counsellor':
